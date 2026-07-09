@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحديد الموقع</title>
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #1e293b, #0f172a);
+        color: #f1f5f9;
+    }
+
+    .card {
+        text-align: center;
+        background: rgba(255, 255, 255, 0.05);
+        padding: 50px 40px;
+        border-radius: 20px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        min-width: 320px;
+    }
+
+    #result {
+        font-size: 22px;
+        line-height: 1.8;
+    }
+
+    .counter {
+        font-size: 72px;
+        font-weight: bold;
+        color: #38bdf8;
+    }
+
+    .coords {
+        font-size: 18px;
+        color: #94a3b8;
+        margin-top: 10px;
+    }
+
+    .status-ok {
+        color: #4ade80;
+        font-size: 20px;
+    }
+
+    .status-err {
+        color: #f87171;
+        font-size: 18px;
+    }
+</style>
+</head>
+<body>
+
+<div class="card">
+    <p id="result"><span class="counter">5</span></p>
+</div>
+
+<script>
+let counter = 5;
+const resultEl = document.getElementById("result");
+
+window.onload = function () {
+    const timer = setInterval(function () {
+        counter--;
+
+        if (counter > 0) {
+            resultEl.innerHTML = `<span class="counter">${counter}</span>`;
+        } else {
+            clearInterval(timer);
+            getLocation();
+        }
+    }, 1000);
+};
+
+function getLocation() {
+    if (!navigator.geolocation) {
+        resultEl.innerHTML = `<span class="status-err">المتصفح لا يدعم تحديد الموقع</span>`;
+        return;
+    }
+
+    resultEl.innerHTML = `<span class="coords">جاري تحديد الموقع...</span>`;
+
+    navigator.geolocation.getCurrentPosition(
+        function (position) {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            const acc = position.coords.accuracy;
+
+            resultEl.innerHTML = `
+                <span class="status-ok">✔ تم تحديد الموقع</span>
+                <div class="coords">Latitude: ${lat.toFixed(6)}<br>Longitude: ${lng.toFixed(6)}</div>
+            `;
+
+            saveLocation(lat, lng, acc);
+        },
+        function (error) {
+            resultEl.innerHTML = `<span class="status-err">تم رفض مشاركة الموقع أو حدث خطأ</span>`;
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0
+        }
+    );
+}
+
+function saveLocation(lat, lng, accuracy) {
+    fetch("/api/locations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ latitude: lat, longitude: lng, accuracy: accuracy })
+    })
+    .then(res => res.json())
+    .then(data => {
+        console.log("تم الحفظ بالداتا بيز:", data);
+    })
+    .catch(err => {
+        console.error("فشل الحفظ:", err);
+    });
+}
+</script>
+
+</body>
+</html>
